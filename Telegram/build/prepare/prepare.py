@@ -1463,13 +1463,14 @@ release:
     cmake --build build --config RelWithDebInfo
 mac:
     git checkout 650b967eb5
-    CFLAGS=$UNGUARDED CPPFLAGS=$UNGUARDED CXXFLAGS=$UNGUARDED cmake -B build . \\
-        -D CMAKE_BUILD_TYPE=RelWithDebInfo \\
-        -D CMAKE_INSTALL_PREFIX:PATH=$USED_PREFIX \\
-        -D ALSOFT_EXAMPLES=OFF \\
-        -D ALSOFT_UTILS=OFF \\
-        -D ALSOFT_TESTS=OFF \\
-        -D LIBTYPE:STRING=STATIC \\
+    CFLAGS=$UNGUARDED CPPFLAGS=$UNGUARDED CXXFLAGS=$UNGUARDED cmake -B build . \
+        -D CMAKE_BUILD_TYPE=RelWithDebInfo \
+        -D CMAKE_INSTALL_PREFIX:PATH=$USED_PREFIX \
+        -D ALSOFT_EXAMPLES=OFF \
+        -D ALSOFT_UTILS=OFF \
+        -D ALSOFT_TESTS=OFF \
+        -D ALSOFT_BACKEND_PORTAUDIO=OFF \
+        -D LIBTYPE:STRING=STATIC \
         -D CMAKE_OSX_ARCHITECTURES="x86_64;arm64"
     cmake --build build
     cmake --install build
@@ -1493,15 +1494,6 @@ depends:patches/breakpad.diff
     xcodebuild -project processor.xcodeproj -target minidump_stackwalk -configuration Release MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET build
 """)
 
-macBreakpadBuild = """
-mac:
-    cd src/client/mac
-    xcodebuild -project Breakpad.xcodeproj -target Breakpad -configuration Debug MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET build
-release:
-    xcodebuild -project Breakpad.xcodeproj -target Breakpad -configuration Release MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET build
-    cd ../../tools/mac/dump_syms
-    xcodebuild -project dump_syms.xcodeproj -target dump_syms -configuration Release MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET build
-"""
 if mac and macRelease:
     macBreakpadBuild = """
 version: """ + computeFileHash(os.path.join(scriptPath, 'breakpad/CMakeLists.txt')) + """
@@ -1516,8 +1508,11 @@ release:
     cmake --build out --config Release --parallel
     cmake --install out --config Release
 """
+else:
+    macBreakpadBuild = ""  # non-release: breakpad only needed for Mac App Store builds
 
 stage('breakpad', """
+!mac:
     git clone https://chromium.googlesource.com/breakpad/breakpad
     cd breakpad
     git checkout dfcb7b6799
@@ -1548,7 +1543,7 @@ release:
     if not "%SKIP_DUMPSYMS%"=="1" msbuild -m dump_syms.vcxproj /property:Configuration=Release /property:Platform="x64" %ToolsetProp%
 win:
     deactivate
-mac:
+!mac:
     git clone https://chromium.googlesource.com/linux-syscall-support src/third_party/lss
     cd src/third_party/lss
     git checkout e1e7b0ad8e
@@ -1691,7 +1686,8 @@ mac:
         -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
         -DCMAKE_PREFIX_PATH="$USED_PREFIX" \
         -DQT_NO_HANDLE_APPLE_SINGLE_ARCH_CROSS_COMPILING=ON \
-        -DQT_SYNC_HEADERS_AT_CONFIGURE_TIME=ON
+        -DQT_SYNC_HEADERS_AT_CONFIGURE_TIME=ON \
+        -DQT_NO_XCODE_MIN_VERSION_CHECK=ON
 
     cmake --build .
     cmake --install .

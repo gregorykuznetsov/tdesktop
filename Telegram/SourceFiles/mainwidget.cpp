@@ -1500,6 +1500,12 @@ void MainWidget::showHistory(
 			return;
 		}
 	}
+	// FOCUS PATCH: block channels (anti-distraction)
+	if (const auto focusPeer = session().data().peerLoaded(peerId)) {
+		if (focusPeer->isChannel() && !focusPeer->isMegagroup()) {
+			return;
+		}
+	}
 	if (peerId && EntersOnItsOwn(peerId, params)) {
 		session().api().newsVisit().channelEntered(
 			session().data().peer(peerId));

@@ -3399,6 +3399,10 @@ void SessionController::showPeerHistory(
 				showPeerInfo(channel, SectionShow());
 				return;
 			}
+			// FOCUS PATCH: block channels (anti-distraction)
+			if (!channel->isMegagroup()) {
+				return;
+			}
 		}
 	}
 	content()->showHistory(peerId, params, msgId);
